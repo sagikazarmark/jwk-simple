@@ -6,7 +6,7 @@ targets and `wasm32`.
 
 ```toml
 [dependencies]
-jwk-simple = { version = "0.8", features = ["jwt-simple"] }
+jwk-simple = { version = "0.9", features = ["jwt-simple"] }
 jwt-simple = { version = "0.15.6", default-features = false, features = ["pure-rust"] }
 serde_json = "1"
 ```

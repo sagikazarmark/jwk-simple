@@ -11,7 +11,7 @@ You can substitute `rustls` or `native-tls` for `default-tls`.
 
 ```toml
 [dependencies]
-jwk-simple = { version = "0.8", features = ["reqwest", "default-tls"] }
+jwk-simple = { version = "0.9", features = ["reqwest", "default-tls"] }
 ```
 
 In an async function, fetch the entire set. The native
@@ -75,7 +75,7 @@ let remote = HttpKeyStore::new_with_transport(
 
 ```toml
 [dependencies]
-jwk-simple = { version = "0.8", features = ["tower"] }
+jwk-simple = { version = "0.9", features = ["tower"] }
 bytes = "1"
 http = "1"
 http-body-util = "0.1"

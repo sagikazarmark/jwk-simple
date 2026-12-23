@@ -6,7 +6,7 @@ as an HTTPS page. Add the following to `Cargo.toml`:
 
 ```toml
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-jwk-simple = { version = "0.8", features = ["web-crypto"] }
+jwk-simple = { version = "0.9", features = ["web-crypto"] }
 serde_json = "1"
 ```
 

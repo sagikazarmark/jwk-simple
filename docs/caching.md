@@ -9,7 +9,7 @@ keys. Reuse the store between requests.
 For a native application, enable Moka and the [HTTPS transport](remote-fetching.md):
 
 ```bash
-cargo add jwk-simple@0.8 --features reqwest,default-tls,moka
+cargo add jwk-simple@0.9 --features reqwest,default-tls,moka
 ```
 
 In an async function, substitute your trusted issuer’s JWKS URL and key ID.

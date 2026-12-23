@@ -7,7 +7,7 @@ in `Cargo.toml`:
 
 ```toml
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-jwk-simple = { version = "0.8", features = ["cloudflare", "tower"] }
+jwk-simple = { version = "0.9", features = ["cloudflare", "tower"] }
 bytes = "1"
 http = "1"
 http-body-util = "0.1"

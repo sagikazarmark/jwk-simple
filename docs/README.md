@@ -1,7 +1,7 @@
 # `jwk-simple` documentation
 
 Start with the [quick start](../README.md#quick-start) to parse a key set and
-select a verification key offline. These guides use the 0.8 API.
+select a verification key offline. These guides use the 0.9 API.
 
 ## Choose and use keys
 
@@ -26,4 +26,4 @@ select a verification key offline. These guides use the 0.8 API.
 - [Supported key types](../README.md#supported-key-types) and [library comparison](comparison.md)
 - [Feature flags](../README.md#feature-flags) and [platform support](../README.md#platform-support)
 - [Security considerations](../README.md#security-considerations)
-- [Examples and commands](../README.md#examples) and [API reference](https://docs.rs/jwk-simple/0.8.0/jwk_simple/)
+- [Examples and commands](../README.md#examples) and [API reference](https://docs.rs/jwk-simple/0.9.0/jwk_simple/)
