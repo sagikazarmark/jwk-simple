@@ -5,6 +5,11 @@
 #[cfg(target_arch = "wasm32")]
 use jwk_simple::jwks::{HttpKeyStore, KeyStore};
 
+/// Fetch Google's public signing keys and print the number returned.
+///
+/// # Errors
+///
+/// Returns an error if the key store cannot be created or the key set cannot be fetched or parsed.
 #[cfg(target_arch = "wasm32")]
 pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Example: Fetch Google's JWKS (used for verifying Google ID tokens)

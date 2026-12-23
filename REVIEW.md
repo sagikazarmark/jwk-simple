@@ -310,6 +310,19 @@ Copy this block for new items:
 - Revisit signal: An upstream fix in superboring/jwt-simple, or a request to document the integration's memory-hygiene boundary more prominently.
 - Suggested future action: Report upstream; if accepted, bump the minimum jwt-simple version and note it in the module docs.
 
+## Package-wide Clippy pedantic checks
+- Date added: 2026-12-23
+- Source: Cargo lint rollout (Rust 1.99.1)
+- Validity: CONFIRMED
+- Trigger likelihood: COMMON
+- Severity: LOW -> LOW
+- Decision: DEFER
+- Rationale: The full CI feature sets produced 239 distinct pedantic diagnostics in 20 native files and 318 in 21 WASM files. The changes span the library, tests, examples, and native benchmarks.
+- Preconditions/Trigger: Add `-W clippy::pedantic` to the full-feature Clippy commands in `justfile`. CI denies warnings.
+- Risk if not fixed: New pedantic findings can accumulate without failing CI.
+- Revisit signal: A dedicated lint cleanup across both targets.
+- Suggested future action: Fix `uninlined_format_args` and `doc_markdown` in batches, review `must_use_candidate` per API and casts for truncation, then enable `pedantic` alongside `all` and run `just clippy`.
+
 ## Ignored Findings
 
 (No active ignored findings.)
