@@ -33,22 +33,6 @@
 //!
 //! Converting a key pair or an HMAC key exports private material. Use
 //! `public_key()` first, or [`Key::to_public`] afterwards, to publish.
-//!
-//! # Security Note — RSA Timing Side-Channel (RUSTSEC-2023-0071)
-//!
-//! The underlying [`rsa`] crate (used by `jwt-simple`) does not perform
-//! RSA private-key operations in constant time. This means RSA **signing**
-//! conversions produced by this module may be vulnerable to timing
-//! side-channel attacks that could leak private key material.
-//!
-//! This library is primarily designed for key parsing, selection, and
-//! **verification**, where the timing issue is not relevant (verification
-//! uses the public exponent). If you use these conversions for RSA signing
-//! in a threat model where timing attacks are a concern, evaluate whether
-//! the risk is acceptable for your deployment.
-//!
-//! See [RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071)
-//! for details. No upstream fix is currently available.
 
 use base64ct::{Base64UrlUnpadded, Encoding};
 use jwt_simple::algorithms::MAX_JWK_LENGTH;
