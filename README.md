@@ -1,23 +1,30 @@
 # jwk-simple
 
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/sagikazarmark/jwk-simple/ci.yaml?style=flat-square)](https://github.com/sagikazarmark/jwk-simple/actions/workflows/ci.yaml)
-[![Crates.io](https://img.shields.io/crates/v/jwk-simple.svg?style=flat-square)](https://crates.io/crates/jwk-simple)
-![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/sagikazarmark/jwk-simple/badge?style=flat-square)
+[![CI](https://img.shields.io/github/actions/workflow/status/sagikazarmark/jwk-simple/ci.yaml?style=flat-square&label=CI)](https://github.com/sagikazarmark/jwk-simple/actions/workflows/ci.yaml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/sagikazarmark/jwk-simple/badge?style=flat-square)](https://securityscorecards.dev/viewer/?uri=github.com/sagikazarmark/jwk-simple)
+[![crates.io](https://img.shields.io/crates/v/jwk-simple?style=flat-square)](https://crates.io/crates/jwk-simple)
+[![docs.rs](https://img.shields.io/docsrs/jwk-simple?style=flat-square)](https://docs.rs/jwk-simple)
+[![Rust version](https://img.shields.io/crates/msrv/jwk-simple?style=flat-square)](https://crates.io/crates/jwk-simple)
 
-A Rust library for JSON Web Keys (JWK) and JWK Sets (JWKS) as defined in RFC 7517: a typed key model, strict key selection, remote fetching with caching, and adapters that hand keys to a verifier — [`jwt-simple`](https://github.com/jedisct1/rust-jwt-simple) on any target, WebCrypto on `wasm32`. Runs natively, in browsers and on Cloudflare Workers.
+**Parse JSON Web Key Sets (JWKS) in Rust and select the right key for your JWT verifier.**
+
+If your identity provider rotates signing keys, `jwk-simple` can fetch and cache
+its public keys, then match a key to your algorithm policy. You can also publish
+your own JSON Web Keys (JWKs). Use the same key model in native applications,
+browsers and Cloudflare Workers.
+
+[Examples](examples/) · [API reference](https://docs.rs/jwk-simple/0.8.0/jwk_simple/)
 
 ## Features
 
-- **RFC coverage (JOSE/JWK)**: Supports RFC 7517 (JWK), RFC 7518 (algorithms), RFC 8037 (OKP), RFC 9864 (Ed25519/Ed448 JOSE algorithms), and RFC 7638 (thumbprints)
-- **Multiple key types**: RSA, EC (P-256, P-384, P-521, secp256k1), Symmetric (HMAC), and OKP (Ed25519, Ed448, X25519, X448)
-- **WASM and WebCrypto compatible**: Core functionality works in WebAssembly environments, with optional WebCrypto integration on `wasm32`
-- **Security-first**: Zeroize support for sensitive data, constant-time base64 encoding
-- **Verifier adapters**: The core does no cryptography. Optional features convert keys to and from [`jwt-simple`](https://github.com/jedisct1/rust-jwt-simple) types, or import them into WebCrypto on `wasm32`
-- **Remote fetching**: Load JWKS from HTTP endpoints through a pluggable transport (reqwest, any `tower::Service`, or your own), with a hard cap on response size
-- **Caching**: Optional TTL-based caching of fetched JWKS (`KeySet`) data
-- **Runs on Cloudflare Workers**: `Send` futures on `wasm32`, KV caching, and `tower-worker-fetch` as the HTTP transport, so a store fits axum's `State`
+- 🔎 **Strict selection** — Require one key matching the operation, algorithm and optional key ID.
+- 🔑 **Typed keys** — Read, write and fingerprint RSA, EC, symmetric and OKP keys.
+- 🌐 **Remote fetching** — Limit response sizes with `reqwest`, a Tower service or your own transport.
+- 🔄 **Key rotation** — Cache a whole set in memory or Workers KV and refresh on an unknown key ID.
+- 🔌 **Verifier adapters** — Convert keys to and from [`jwt-simple`](https://github.com/jedisct1/rust-jwt-simple) or import them into WebCrypto on `wasm32`.
+- ☁️ **Cloudflare Workers** — Share a key store in axum’s `State` with `Send` futures.
 
-## Quick Start
+## Quick start
 
 Add to your `Cargo.toml`:
 
@@ -51,7 +58,7 @@ assert!(key.is_public_key_only());
 
 Note: JWKS parsing is permissive and may skip invalid keys.
 
-## Feature Flags
+## Feature flags
 
 Feature definitions live in `Cargo.toml` (`[features]`). This table documents
 expected usage and platform constraints.
@@ -323,7 +330,10 @@ let thumbprint = key.thumbprint();
 let key = jwks.get_by_thumbprint(&thumbprint);
 ```
 
-## Supported Key Types
+## Supported key types
+
+The key model covers RFC 7517 (JWK), RFC 7518 (algorithms), RFC 8037 (OKP),
+RFC 9864 (Ed25519 and Ed448 algorithms) and RFC 7638 (thumbprints).
 
 ### RSA (kty: "RSA")
 - Public keys: n, e
@@ -398,7 +408,7 @@ Legend for partial support (`⚠️`):
 - **jsonwebkey** - If you need key generation and PEM/DER conversion
 - **jwks-client** - Last released in 2020; for a remote JWKS client built around `jsonwebtoken` look at `jwks_client_rs` or `jwtk` instead
 
-## Security Considerations
+## Security considerations
 
 This crate prioritizes security:
 
@@ -430,6 +440,12 @@ let jwks: KeySet = serde_json::from_str(&json_string)?;
 let key = jwks.get_by_kid("key-id").expect("key not found");
 ```
 
+## Related projects
+
+| Project | Description |
+|---|---|
+| [`dioxus-clerk`](https://github.com/sagikazarmark/dioxus-clerk) | Uses `jwk-simple` 0.9 for server-side selection of Clerk session token verification keys. |
+
 ## License
 
 Licensed under either of
@@ -441,5 +457,6 @@ at your option.
 
 ### Contribution
 
-Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you,
-as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.
