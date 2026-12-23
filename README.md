@@ -23,7 +23,7 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-jwk-simple = "0.6"
+jwk-simple = "0.8"
 serde_json = "1"
 ```
 
@@ -104,8 +104,8 @@ Note: `jwt-simple` is not re-exported. Add it to your dependencies when using it
 
 ```toml
 [dependencies]
-jwk-simple = { version = "0.6", features = ["jwt-simple"] }
-jwt-simple = { version = "0.15", default-features = false, features = ["pure-rust"] }
+jwk-simple = { version = "0.8", features = ["jwt-simple"] }
+jwt-simple = { version = "0.15.6", default-features = false, features = ["pure-rust"] }
 ```
 
 ```rust
@@ -170,7 +170,7 @@ With the `reqwest` feature (and, on native targets, a TLS feature):
 
 ```toml
 [dependencies]
-jwk-simple = { version = "0.6", features = ["reqwest", "default-tls"] }
+jwk-simple = { version = "0.8", features = ["reqwest", "default-tls"] }
 ```
 
 ```rust
@@ -408,14 +408,6 @@ This crate prioritizes security:
 - **Panic-free APIs**: All fallible operations return `Result` types — standard trait implementations like `Index` follow normal Rust semantics and may panic on invalid input (e.g., out-of-bounds indexing)
 - **Input validation**: Key parameters are validated for correct sizes
 - **Trust boundary clarity**: `Key::validate` performs structural and metadata consistency checks only, while `Key::validate_for_use` adds algorithm suitability and operation intent checks; PKIX trust validation (chain path, trust anchors, validity, EKU/KU, revocation) must be provided by your application
-
-When enabling the optional `jwt-simple` integration, note that some `jwt-simple`
-dependency chains may pull in `rsa` versions affected by
-[`RUSTSEC-2023-0071`](https://rustsec.org/advisories/RUSTSEC-2023-0071.html)
-(Marvin timing side-channel). This primarily concerns RSA private-key
-operations (for example, signing) in attacker-observable timing contexts. If
-this matters for your deployment, prefer EdDSA/ECDSA or avoid RSA private-key
-operations until an upstream patched chain is available.
 
 ## WASM Usage
 

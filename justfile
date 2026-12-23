@@ -1,3 +1,7 @@
+set lazy
+set default-list
+set ignore-comments
+
 # The full feature sets CI builds and tests. `cloudflare` and `web-crypto` are
 # wasm32-only, `moka` and the TLS backends are native-only.
 native := "http,reqwest,tower,default-tls,jwt-simple,jwt-simple/pure-rust,moka"
@@ -24,17 +28,16 @@ hack_features := "jwt-simple?/pure-rust"
 docsrs := "http,reqwest,tower,moka,jwt-simple,jwt-simple/pure-rust,web-crypto,cloudflare"
 cargo_nightly := env("CARGO_NIGHTLY", "cargo +nightly")
 
-# List the recipes.
-[private]
-default:
-    @just --list --unsorted
-
 # Run all CI jobs.
-ci: audit fmt build check clippy test package doc examples
+ci: audit deny fmt build check clippy test package doc examples
 
 # Audit dependencies for advisories.
 audit:
     cargo audit
+
+# Check dependency advisories, bans, licenses and sources.
+deny:
+    cargo deny --workspace --all-features --locked check
 
 # Check formatting.
 fmt:
