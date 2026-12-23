@@ -1,14 +1,13 @@
 # Verify tokens and publish keys with `jwt-simple`
 
-`jwk-simple` does not re-export `jwt-simple`. Add both to `Cargo.toml` and
+`jwk-simple` does not re-export `jwt-simple`. Add both crates and
 enable a backend on `jwt-simple`. The `pure-rust` backend works on native
 targets and `wasm32`.
 
-```toml
-[dependencies]
-jwk-simple = { version = "0.9", features = ["jwt-simple"] }
-jwt-simple = { version = "0.15.6", default-features = false, features = ["pure-rust"] }
-serde_json = "1"
+```bash
+cargo add jwk-simple --features jwt-simple
+cargo add jwt-simple --no-default-features --features pure-rust
+cargo add serde_json
 ```
 
 ## Verify a token

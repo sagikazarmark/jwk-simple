@@ -2,12 +2,11 @@
 
 Core parsing needs no feature flags. To import a key, target single-threaded
 `wasm32-unknown-unknown` and use a secure context with `crypto.subtle`, such
-as an HTTPS page. Add the following to `Cargo.toml`:
+as an HTTPS page. Add the dependencies for wasm32:
 
-```toml
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-jwk-simple = { version = "0.9", features = ["web-crypto"] }
-serde_json = "1"
+```bash
+cargo add --target 'cfg(target_arch = "wasm32")' jwk-simple --features web-crypto
+cargo add --target 'cfg(target_arch = "wasm32")' serde_json
 ```
 
 ## Parse a set in the browser

@@ -6,12 +6,11 @@ scheme; reserve `*_insecure` constructors for local development and tests.
 
 ## Use the default transport
 
-For native applications, enable `reqwest` and a TLS backend in `Cargo.toml`.
+For native applications, enable `reqwest` and a TLS backend.
 You can substitute `rustls` or `native-tls` for `default-tls`.
 
-```toml
-[dependencies]
-jwk-simple = { version = "0.9", features = ["reqwest", "default-tls"] }
+```bash
+cargo add jwk-simple --features reqwest,default-tls
 ```
 
 In an async function, fetch the entire set. The native
@@ -42,11 +41,11 @@ limit. Even for error pages, this produces `Error::Transport` with
 ## Customize the native client
 
 For custom TLS roots, proxy settings, timeouts or a `User-Agent`, pass your
-own `reqwest::Client`. `jwk-simple` does not re-export `reqwest`. Add this
-line to `[dependencies]` alongside `jwk-simple` to match its client type:
+own `reqwest::Client`. `jwk-simple` does not re-export `reqwest`, so add it
+as a direct dependency:
 
-```toml
-reqwest = { version = "0.13", default-features = false, features = ["default-tls"] }
+```bash
+cargo add reqwest --no-default-features --features default-tls
 ```
 
 ```rust
@@ -73,15 +72,12 @@ let remote = HttpKeyStore::new_with_transport(
 `tower-reqwest` takes `Request<reqwest::Body>`, so adapt the request with
 `map_request`. Use these dependencies for this alternative:
 
-```toml
-[dependencies]
-jwk-simple = { version = "0.9", features = ["tower"] }
-bytes = "1"
-http = "1"
-http-body-util = "0.1"
-reqwest = { version = "0.13", default-features = false, features = ["default-tls"] }
-tower = { version = "0.5", features = ["util"] }
-tower-reqwest = { version = "0.6", default-features = false }
+```bash
+cargo add jwk-simple --features tower
+cargo add bytes http http-body-util
+cargo add reqwest --no-default-features --features default-tls
+cargo add tower --features util
+cargo add tower-reqwest --no-default-features
 ```
 
 ```rust

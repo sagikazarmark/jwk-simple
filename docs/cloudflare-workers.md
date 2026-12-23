@@ -2,18 +2,12 @@
 
 Use `cloudflare` for `KvKeyCache` and `tower` for the HTTP transport. Fetch
 comes from [`tower-worker-fetch`](https://crates.io/crates/tower-worker-fetch).
-For a Worker targeting `wasm32-unknown-unknown`, include these dependencies
-in `Cargo.toml`:
+For a Worker targeting `wasm32-unknown-unknown`, add these dependencies:
 
-```toml
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-jwk-simple = { version = "0.9", features = ["cloudflare", "tower"] }
-bytes = "1"
-http = "1"
-http-body-util = "0.1"
-tower = { version = "0.5", features = ["util"] }
-tower-worker-fetch = "0.3"
-worker = "0.9"
+```bash
+cargo add --target 'cfg(target_arch = "wasm32")' jwk-simple --features cloudflare,tower
+cargo add --target 'cfg(target_arch = "wasm32")' bytes http http-body-util tower-worker-fetch worker
+cargo add --target 'cfg(target_arch = "wasm32")' tower --features util
 ```
 
 ## Connect Fetch to Workers KV

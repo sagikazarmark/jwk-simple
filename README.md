@@ -26,11 +26,11 @@ browsers and Cloudflare Workers.
 
 ## Quick start
 
-In a Rust binary project, add the 0.9 release line used here and `serde_json`.
+In a Rust binary project, add `jwk-simple` and `serde_json`.
 Building this checkout requires Rust 1.93 or later.
 
 ```bash
-cargo add jwk-simple@0.9 serde_json@1
+cargo add jwk-simple serde_json
 ```
 
 In `src/main.rs`, parse a JWKS and select a public key for RS256 verification.
