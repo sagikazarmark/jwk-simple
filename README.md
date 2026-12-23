@@ -26,56 +26,95 @@ browsers and Cloudflare Workers.
 
 ## Quick start
 
-Add to your `Cargo.toml`:
+In a Rust binary project, add the 0.8 release line used here and `serde_json`.
+Building this checkout requires Rust 1.93 or later.
 
-```toml
-[dependencies]
-jwk-simple = "0.8"
-serde_json = "1"
+```bash
+cargo add jwk-simple@0.8 serde_json@1
 ```
 
-Parse a JWKS and strictly select a verification key:
+In `src/main.rs`, parse a JWKS and select a public key for RS256 verification.
+`KeySet` silently skips unsupported or invalid keys, so a successful parse can
+yield an empty set. Choose the trusted key source and allowed algorithms in
+your application. Selection alone does not [verify a JWT](#security-considerations).
 
 ```rust
 use jwk_simple::{Algorithm, KeyMatcher, KeyOperation, KeySet};
 
-let json = r#"{
-    "keys": [{
-        "kty": "RSA",
-        "kid": "my-key-id",
-        "use": "sig",
-        "n": "0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65YGjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_xBniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw",
-        "e": "AQAB"
-    }]
-}"#;
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let json = r#"{
+        "keys": [{
+            "kty": "RSA",
+            "kid": "my-key-id",
+            "use": "sig",
+            "n": "0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65YGjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_xBniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw",
+            "e": "AQAB"
+        }]
+    }"#;
 
-let jwks: KeySet = serde_json::from_str(json)?;
-let key = jwks
-    .selector(&[Algorithm::Rs256])
-    .select(KeyMatcher::new(KeyOperation::Verify, Algorithm::Rs256).with_kid("my-key-id"))?;
-assert!(key.is_public_key_only());
+    let jwks: KeySet = serde_json::from_str(json)?;
+    let matcher = KeyMatcher::new(KeyOperation::Verify, Algorithm::Rs256)
+        .with_kid("my-key-id");
+    let key = jwks.selector(&[Algorithm::Rs256]).select(matcher)?;
+    assert!(key.is_public_key_only());
+    println!("Selected {}", key.kid().unwrap_or("unnamed key"));
+    Ok(())
+}
 ```
 
-Note: JWKS parsing is permissive and may skip invalid keys.
+```bash
+cargo run
+```
+
+Expect `Selected my-key-id`. See the [basic example](examples/basic_usage.rs)
+to select from a set with several key types.
+
+## Examples
+
+Run these commands from the repository root. The HTTP example needs network
+access to Google’s public JWKS endpoint.
+
+| Example | Description | Run |
+|---|---|---|
+| [Basic usage](examples/basic_usage.rs) | Filter keys, select one and calculate a thumbprint | `cargo run --example basic_usage` |
+| [JWT verification](examples/jwt_verify.rs) | Convert an RSA key and verify an HMAC test token | `cargo run --example jwt_verify --features jwt-simple,jwt-simple/pure-rust` |
+| [HTTP fetching](examples/http_fetch.rs) | Fetch and cache Google’s keys | `cargo run --example http_fetch --features reqwest,default-tls,moka` |
+
+The [Fetch](examples/http_fetch_wasm.rs) and [WebCrypto](examples/webcrypto_jwt_verify.rs)
+examples need a JavaScript host. With the `wasm32-unknown-unknown` target
+installed, type-check both without running them:
+
+```bash
+cargo check --target wasm32-unknown-unknown --features reqwest,web-crypto --example http_fetch_wasm --example webcrypto_jwt_verify
+```
 
 ## Feature flags
 
-Feature definitions live in `Cargo.toml` (`[features]`). This table documents
-expected usage and platform constraints.
+No features are enabled by default. Parsing, selection, thumbprints and the
+`KeyStore` and `KeyCache` traits work without optional dependencies.
 
 | Feature | Default | Description |
-|---------|---------|-------------|
-| `jwt-simple` | ❌ | Conversions to and from the jwt-simple crate's key types (all targets; requires a `jwt-simple` backend feature such as `jwt-simple/pure-rust`) |
-| `http` | ❌ | Remote JWKS fetching through the `HttpTransport` trait: `HttpKeyStore` and the transport types (all targets). Bring your own transport, or enable one of the two below |
-| `reqwest` | ❌ | The default transport, `ReqwestTransport` (implies `http`, all targets). On native targets it needs a TLS backend: `default-tls`, `rustls` or `native-tls` |
-| `default-tls`, `rustls`, `native-tls` | ❌ | TLS backends for `reqwest` (no-ops without it, and on `wasm32` where the JS host does TLS) |
-| `tower` | ❌ | `TowerTransport`, an `HttpTransport` over any `tower::Service` speaking `http` types (implies `http`, all targets): `tower-reqwest` natively, `tower-worker-fetch` on Cloudflare Workers |
-| `web-crypto` | ❌ | WebCrypto API integration (`wasm32` only) |
-| `cloudflare` | ❌ | Cloudflare Workers support: `KvKeyCache` over Workers KV (`wasm32` only) |
-| `moka` | ❌ | In-memory TTL-based key caching (non-`wasm32` only) |
+|---|:---:|---|
+| `http` | | Fetch with `HttpKeyStore` and your own `HttpTransport`. |
+| `reqwest` | | Enable `http` and `ReqwestTransport`. Native HTTPS needs a TLS backend. |
+| `default-tls`, `rustls`, `native-tls` | | Select a native `reqwest` TLS backend. No effect without `reqwest` or on `wasm32`. |
+| `tower` | | Enable `http` and adapt a compatible `tower::Service` with `TowerTransport`. |
+| `moka` | | Cache sets in memory with a time to live (native only). |
+| `cloudflare` | | Cache sets in Workers KV (`wasm32` only). Enable `tower` separately for fetching. |
+| `jwt-simple` | | Convert keys on either target. Enable a backend such as `pure-rust` on your `jwt-simple` dependency. |
+| `web-crypto` | | Import keys into WebCrypto (`wasm32` only). |
 
-Invalid platform/feature combinations intentionally fail at compile time with
-clear `compile_error!` messages.
+## Platform support
+
+| Platform | Support | Notes |
+|---|---|---|
+| Native Rust | Supported | CI runs native tests and examples on Linux. |
+| Browser (`wasm32-unknown-unknown`) | Supported | CI runs [WebCrypto tests](tests/web_crypto.rs) in Firefox. Use a secure context for `SubtleCrypto`. Fetch uses host TLS. |
+| Cloudflare Workers | Unverified | CI [type-checks the axum integration](tests/workers.rs) with Fetch and KV, without running a Worker. |
+| Threaded WebAssembly | Unsupported | `wasm32` with `atomics` fails to compile. `Send` futures rely on single-threaded execution. |
+
+Enabling `moka` on `wasm32` or `cloudflare` or `web-crypto` on native targets
+is a compile-time error. Choose features per target instead of enabling all of them.
 
 ## Usage Examples
 
@@ -335,26 +374,15 @@ let key = jwks.get_by_thumbprint(&thumbprint);
 The key model covers RFC 7517 (JWK), RFC 7518 (algorithms), RFC 8037 (OKP),
 RFC 9864 (Ed25519 and Ed448 algorithms) and RFC 7638 (thumbprints).
 
-### RSA (kty: "RSA")
-- Public keys: n, e
-- Private keys: n, e, d, p, q, dp, dq, qi
-- Algorithms: RS256, RS384, RS512, PS256, PS384, PS512
+| `kty` | Public parameters | Private or secret parameters | Algorithm examples |
+|---|---|---|---|
+| RSA (`RSA`) | `n`, `e` | `d`, `p`, `q`, `dp`, `dq`, `qi`, `oth` for multi-prime keys | RS256, RS384, RS512, PS256, PS384, PS512 |
+| Elliptic curve (`EC`) | `crv`, `x`, `y` | `d` | ES256 (P-256), ES384 (P-384), ES512 (P-521), ES256K (secp256k1) |
+| Symmetric (`oct`) | None | `k` | HS256, HS384, HS512, A128KW, A192KW, A256KW |
+| Octet key pair (`OKP`) | `crv`, `x` | `d` | Ed25519, Ed448, legacy EdDSA; ECDH-ES with X25519 or X448 |
 
-### Elliptic Curve (kty: "EC")
-- Curves: P-256, P-384, P-521, secp256k1
-- Public keys: crv, x, y
-- Private keys: crv, x, y, d
-- Algorithms: ES256, ES384, ES512, ES256K
-
-### Symmetric (kty: "oct")
-- Keys: k
-- Algorithms: HS256, HS384, HS512, A128KW, A192KW, A256KW
-
-### Octet Key Pair (kty: "OKP")
-- Curves: Ed25519, Ed448, X25519, X448
-- Public keys: crv, x
-- Private keys: crv, x, d
-- Algorithms: Ed25519, Ed448 (preferred), EdDSA (legacy/deprecated)
+Prefer `Ed25519` or `Ed448` over the deprecated `EdDSA` identifier for new
+keys. Each verifier supports only a subset of the key model.
 
 ## Comparison to Other Libraries
 
@@ -410,14 +438,23 @@ Legend for partial support (`⚠️`):
 
 ## Security considerations
 
-This crate prioritizes security:
+- **Trust the source.** Configure the issuer’s HTTPS endpoint and algorithm
+  allowlist independently of the token. Treat `kid` as a lookup hint.
+- **Select before verifying.** `Key::validate` checks structure, parameter
+  sizes and metadata consistency. `Key::validate_for_use` adds algorithm
+  suitability, strength and operation intent. `KeySet::selector` applies your
+  verification policy and rejects ambiguous matches.
+- **Verify the token.** Use a verifier to check the signature and enforce
+  issuer, audience and time constraints. Authorize the requested action separately.
+- **Validate certificate trust.** Binding the `x5c` leaf certificate to the
+  JWK does not establish PKIX trust. Your application must validate the chain,
+  trust anchors, validity, key usage, extended key usage and revocation.
+- **Protect secrets.** Publish only public keys. Private parameters are zeroed
+  on drop with `zeroize`, `Debug` redacts sensitive material and `base64ct`
+  provides constant-time Base64 encoding. Protect serialized copies yourself.
 
-- **Zeroize**: Private key parameters are zeroed from memory on drop via the `zeroize` crate
-- **Constant-time base64**: Base64 encoding uses constant-time operations via `base64ct`
-- **Debug redaction**: Debug output redacts sensitive key material
-- **Panic-free APIs**: All fallible operations return `Result` types — standard trait implementations like `Index` follow normal Rust semantics and may panic on invalid input (e.g., out-of-bounds indexing)
-- **Input validation**: Key parameters are validated for correct sizes
-- **Trust boundary clarity**: `Key::validate` performs structural and metadata consistency checks only, while `Key::validate_for_use` adds algorithm suitability and operation intent checks; PKIX trust validation (chain path, trust anchors, validity, EKU/KU, revocation) must be provided by your application
+Fallible validation and selection APIs return `Result`. Standard Rust traits
+retain their usual behavior: out-of-bounds indexing can panic.
 
 ## WASM Usage
 
