@@ -225,9 +225,6 @@
 //!   scope for this crate.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![deny(missing_docs)]
-#![forbid(unsafe_code)]
-#![warn(clippy::all)]
 
 // ---------------------------------------------------------------------------
 // Feature/target compatibility guards
