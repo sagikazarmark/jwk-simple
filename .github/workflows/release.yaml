@@ -73,7 +73,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up devenv
+      - &setup-devenv
+        name: Set up devenv
         uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
 
       - name: Configure git
@@ -120,8 +121,7 @@ jobs:
           ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
 
-      - name: Set up devenv
-        uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
+      - *setup-devenv
 
       - name: Authenticate to crates.io
         id: auth
