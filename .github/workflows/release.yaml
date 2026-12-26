@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: Bump the latest release, or release the exact version below (version)
+        description: Increment the latest stable version or use the exact version below
         type: choice
         options: [version, patch, minor, major]
         default: version
       version:
-        description: Exact version to release, X.Y.Z (only with bump set to version)
+        description: Exact version without v (only with bump set to version)
         type: string
         required: false
 
@@ -20,47 +20,41 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-defaults:
-  run:
-    shell: devenv shell -- bash -e {0}
-
 jobs:
-  # No write access: building runs the dependencies' build scripts and proc macros.
-  prepare:
-    name: Prepare
+  version:
+    name: Select version
     runs-on: ubuntu-latest
 
     outputs:
-      version: ${{ steps.version.outputs.version }}
-      tag: ${{ steps.version.outputs.tag }}
-      prerelease: ${{ steps.version.outputs.prerelease }}
+      version: ${{ steps.pick.outputs.version }}
+      tag: ${{ steps.pick.outputs.tag }}
+      prerelease: ${{ steps.pick.outputs.prerelease }}
 
     steps:
+      - name: Validate release request
+        shell: bash
+        env:
+          BUMP: ${{ inputs.bump }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+
+          if [[ $GITHUB_RUN_ATTEMPT != 1 && $BUMP != version ]]; then
+            echo "::error::Do not recalculate a bump. Rerun only failed jobs after tagging."
+            exit 1
+          fi
+
       - name: Pick the version
-        id: version
+        id: pick
         uses: sagikazarmark/next-version@fc0401d3719a172991c36ec41f5e43419c30e90f # v0.3.0
         with:
           bump: ${{ inputs.bump }}
           version: ${{ inputs.version }}
           allow-prerelease: true
 
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up devenv
-        uses: sagikazarmark/setup-devenv@c36f9e57ca50ee1a6dad1a05a1a684e321f8096a # v0.3.0
-
-      - name: Bump the version
-        run: cargo release version --execute --no-confirm "${{ steps.version.outputs.version }}"
-
-      - name: Dry run publish
-        run: cargo publish --dry-run --workspace --locked --allow-dirty
-
-  bump:
-    name: Bump
-    needs: prepare
+  prepare:
+    name: Prepare release
+    needs: version
     runs-on: ubuntu-latest
 
     permissions:
@@ -69,77 +63,89 @@ jobs:
     outputs:
       sha: ${{ steps.bump.outputs.sha }}
 
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: true
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up devenv
-        uses: sagikazarmark/setup-devenv@c36f9e57ca50ee1a6dad1a05a1a684e321f8096a # v0.3.0
+        uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
 
-      - name: Set up git
-        shell: bash
+      - name: Configure git
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
-      - name: Bump
+      - name: Bump Cargo version
         id: bump
+        shell: devenv shell -- bash -e {0}
         run: |
-          cargo release version --execute --no-confirm "${{ needs.prepare.outputs.version }}"
-
+          cargo release version --workspace --execute --no-confirm "$VERSION"
           if ! git diff --quiet; then
             cargo release commit --execute --no-confirm
           fi
-
-          # Always runs: it is the default-branch check, and pushes nothing when there is nothing new.
-          cargo release push --no-tag --execute --no-confirm --allow-branch "${{ github.event.repository.default_branch }}"
-
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: Verify all public crates
+        shell: devenv shell -- bash -e {0}
+        run: cargo publish --dry-run --workspace --locked
+
+      - name: Tag and push the release
+        shell: devenv shell -- bash -e {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config credential.helper '!gh auth git-credential'
+
+          cargo release tag --workspace --execute --no-confirm
+          cargo release push --workspace --execute --no-confirm
+
   publish:
-    name: Publish to crates.io
-    needs: bump
+    name: Publish crates
+    needs: [version, prepare]
     runs-on: ubuntu-latest
     environment: crates
-
     permissions:
       contents: read
       id-token: write
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.bump.outputs.sha }}
+          ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
 
       - name: Set up devenv
-        uses: sagikazarmark/setup-devenv@c36f9e57ca50ee1a6dad1a05a1a684e321f8096a # v0.3.0
+        uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
 
       - name: Authenticate to crates.io
         id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
 
-      # Detached HEAD at the Bump commit (branch already checked), and Prepare already built the packages.
-      - name: Publish
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: cargo release publish --workspace --no-verify --allow-branch HEAD --execute --no-confirm
+      - name: Publish crates
+        uses: sagikazarmark/actions/cargo-publish@6d191e1739d38281bacf368eb8ebae1664681b22 # v0.2.0
+        with:
+          shell: devenv shell -- bash -e {0}
+          workspace: true
+          version: ${{ needs.version.outputs.version }}
+          token: ${{ steps.auth.outputs.token }}
 
   release:
     name: GitHub Release
-    needs: [prepare, bump, publish]
+    needs: [version, publish]
     runs-on: ubuntu-latest
-
     permissions:
       contents: write
-
     steps:
       - name: Publish the GitHub Release
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "${{ needs.prepare.outputs.tag }}" --target "${{ needs.bump.outputs.sha }}" --generate-notes --prerelease="${{ needs.prepare.outputs.prerelease }}"
+          TAG: ${{ needs.version.outputs.tag }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: gh release create "$TAG" --verify-tag --generate-notes --prerelease="$PRERELEASE"
