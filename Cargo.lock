@@ -2946,9 +2946,9 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "tower-worker-fetch"
-version = "0.3.0"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bdd7860695112be23689a506ae6fea8486d8e875c7ebf512675546abd83d53ad"
+checksum = "fc80b0a1ddeca5046a07ae8ce0a97cf9f487d1e1ee3ce0bf51cb59f11defe2d1"
 dependencies = [
  "bytes",
  "http",
