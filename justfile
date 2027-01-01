@@ -29,7 +29,7 @@ docsrs := "http,reqwest,tower,moka,jwt-simple,jwt-simple/pure-rust,web-crypto,cl
 cargo_nightly := env("CARGO_NIGHTLY", "cargo +nightly")
 
 # Run all CI jobs.
-ci: audit deny fmt build check clippy test package doc examples
+ci: check-workflows audit deny fmt build check clippy test package doc examples
 
 # Audit dependencies for advisories.
 audit:
@@ -138,3 +138,7 @@ examples-native:
 # Check the examples on wasm32.
 examples-wasm:
     cargo check --target {{wasm_target}} --examples --features {{wasm}} --locked
+
+# Validate GitHub Actions workflows.
+check-workflows:
+    actionlint .github/workflows/*.yaml

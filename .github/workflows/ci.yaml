@@ -13,12 +13,20 @@ defaults:
     # Every step runs in the devenv shell: the project's Rust toolchain with the
     # wasm32 target, a nightly for the docs.rs reproduction, wasm-bindgen-cli at
     # the version in Cargo.lock, and Firefox with geckodriver for the browser tests.
-    shell: devenv shell -- bash -e {0}
+    shell: devenv shell -- bash -eo pipefail {0}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   audit:
     name: Audit
     runs-on: ubuntu-latest
+
+    environment:
+      name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CACHIX_CI_CACHE && 'cachix-ci' || '' }}
+      deployment: false
 
     steps:
       - &checkout
@@ -30,6 +38,10 @@ jobs:
       - &setup-devenv
         name: Set up devenv
         uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
+        with:
+          cachix-cache: ${{ vars.CACHIX_CI_CACHE }}
+          cachix-auth-token: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CACHIX_CI_CACHE && secrets.CACHIX_AUTH_TOKEN || '' }}
+          cachix-skip-push: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' || !vars.CACHIX_CI_CACHE || !secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Audit
         run: just audit
@@ -55,6 +67,9 @@ jobs:
 
       - name: Check formatting
         run: just fmt
+
+      - name: Lint workflows
+        run: just check-workflows
 
   build:
     name: Build (${{ matrix.target }})

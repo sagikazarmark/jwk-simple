@@ -35,13 +35,7 @@ let
   );
 in
 {
-  cachix.pull = [ "sagikazarmark-dev" ];
-
-  # Firefox and geckodriver for the headless browser tests (tests/web_crypto.rs).
-  browsers.firefox.enable = true;
-
-  # Resolve worker-build and wasm-bindgen-cli from Cargo.lock.
-  worker-build.enable = true;
+  cachix.pull = [ "sagikazarmark-dev" "sagikazarmark-ci" ];
 
   env = {
     CC_wasm32_unknown_unknown = "${pkgs.llvmPackages.clang-unwrapped}/bin/clang";
@@ -58,6 +52,7 @@ in
 
   packages = with pkgs; [
     just
+    actionlint
 
     cargo-audit
     cargo-deny
@@ -66,6 +61,12 @@ in
     cargo-watch
     cargo-expand
   ];
+
+  # Firefox and geckodriver for the headless browser tests (tests/web_crypto.rs).
+  browsers.firefox.enable = true;
+
+  # Resolve worker-build and wasm-bindgen-cli from Cargo.lock.
+  worker-build.enable = true;
 
   languages.rust = {
     enable = true;
