@@ -60,11 +60,11 @@ jobs:
     permissions:
       contents: write
 
-    outputs:
-      sha: ${{ steps.bump.outputs.sha }}
-
     env:
       VERSION: ${{ needs.version.outputs.version }}
+
+    outputs:
+      sha: ${{ steps.bump.outputs.sha }}
 
     steps:
       - name: Checkout repository
@@ -84,7 +84,7 @@ jobs:
 
       - name: Bump Cargo version
         id: bump
-        shell: devenv shell -- bash -e {0}
+        shell: devenv shell -- bash -eo pipefail {0}
         run: |
           cargo release version --workspace --execute --no-confirm "$VERSION"
           if ! git diff --quiet; then
@@ -93,18 +93,21 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Verify all public crates
-        shell: devenv shell -- bash -e {0}
+        shell: devenv shell -- bash -eo pipefail {0}
         run: cargo publish --dry-run --workspace --locked
 
-      - name: Tag and push the release
-        shell: devenv shell -- bash -e {0}
+      - name: Create the release tag
+        shell: devenv shell -- bash -eo pipefail {0}
+        run: cargo release tag --workspace --execute --no-confirm
+
+      - name: Push the version commit and tag
+        shell: devenv shell -- bash -eo pipefail {0}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          git config credential.helper '!gh auth git-credential'
-
-          cargo release tag --workspace --execute --no-confirm
-          cargo release push --workspace --execute --no-confirm
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: credential.helper
+          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
+        run: cargo release push --workspace --execute --no-confirm
 
   publish:
     name: Publish crates
@@ -130,7 +133,7 @@ jobs:
       - name: Publish crates
         uses: sagikazarmark/actions/cargo-publish@6d191e1739d38281bacf368eb8ebae1664681b22 # v0.2.0
         with:
-          shell: devenv shell -- bash -e {0}
+          shell: devenv shell -- bash -eo pipefail {0}
           workspace: true
           version: ${{ needs.version.outputs.version }}
           token: ${{ steps.auth.outputs.token }}
