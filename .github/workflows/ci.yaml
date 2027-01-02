@@ -43,7 +43,7 @@ jobs:
           cachix-auth-token: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CACHIX_CI_CACHE && secrets.CACHIX_AUTH_TOKEN || '' }}
           cachix-skip-push: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' || !vars.CACHIX_CI_CACHE || !secrets.CACHIX_AUTH_TOKEN }}
 
-      - name: Audit
+      - name: Audit dependencies
         run: just audit
 
   deny:
@@ -104,7 +104,7 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Check
+      - name: Check feature combinations
         run: just check-${{ matrix.target }}
 
   clippy:
@@ -117,11 +117,11 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Clippy
+      - name: Run Clippy
         run: just clippy-${{ matrix.target }}
 
   test:
-    name: Test (${{ matrix.target }})
+    name: Tests (${{ matrix.target }})
     runs-on: ubuntu-latest
     strategy: *targets
 
@@ -130,7 +130,7 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Test
+      - name: Run tests
         run: just test-${{ matrix.target }}
 
   package:
@@ -148,11 +148,11 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cmd-format: devenv shell -- {0}
 
-      - name: Package
+      - name: Verify packages
         run: just package
 
   doc:
-    name: Doc (${{ matrix.target }})
+    name: Docs (${{ matrix.target }})
     runs-on: ubuntu-latest
     strategy: *targets
 
@@ -161,7 +161,7 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Doc
+      - name: Build documentation
         run: just doc-${{ matrix.target }}
 
   examples:
@@ -174,5 +174,5 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Examples
+      - name: Check examples
         run: just examples-${{ matrix.target }}
